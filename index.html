@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grupo SACIA — Controlo de Compras &amp; Data Analytics (Demo)</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --navy: #0f172a;
+      --navy-mid: #1e293b;
+      --slate: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      color: #fff;
+      padding: 24px 28px;
+      border-bottom: 3px solid var(--accent);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, .btn-upload {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary, .btn-upload {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .container {
+      max-width: 1280px;
+      margin: 20px auto 48px;
+      padding: 0 24px;
+    }
+    .filters-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .filter-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+      letter-spacing: 0.04em;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--navy);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--slate);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--navy-mid);
+      color: #fff;
+      border-color: var(--navy-mid);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy-mid);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 20px; font-weight: 700; margin-top: 6px; color: var(--navy); }
+    .kpi-note { font-size: 11px; color: var(--slate); margin-top: 4px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel h2 { font-size: 16px; font-weight: 700; }
+    .panel p.desc { font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--slate);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-red { background: var(--red-soft); color: var(--red); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+    }
+    .status-bar {
+      font-size: 12px;
+      color: var(--slate);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="badge">Grupo SACIA · Travassô, Águeda · Demo SAP S/4HANA &amp; Analytics</div>
+        <h1>Controlo de Compras, Reconciliação &amp; Alertas REVER</h1>
+        <p class="subtitle">Leitura dinâmica de ficheiro Excel (.xlsx), validação de preços acordados, análise por empresa e governança de dados</p>
+      </div>
+      <div class="header-actions">
+        <label class="btn-upload" for="excelInput">Carregar .xlsx</label>
+        <input type="file" id="excelInput" accept=".xlsx,.xls" style="display:none" />
+        <button class="secondary" id="resetBtn" type="button">Repor Dados Originais</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status-bar" id="dataStatus">A carregar base de dados...</div>
+
+    <section class="filters-card" aria-label="Filtros interativos">
+      <div class="filter-group">
+        <label for="filterEmpresa">Empresa do Grupo</label>
+        <select id="filterEmpresa"><option value="ALL">Todas as Empresas</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterEstado">Estado de Validação</label>
+        <select id="filterEstado"><option value="ALL">Todos os Estados</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterCategoria">Categoria Industrial</label>
+        <select id="filterCategoria"><option value="ALL">Todas as Categorias</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterSearch">Pesquisa Livre</label>
+        <input type="text" id="filterSearch" placeholder="ID SAP, NIF, Fornecedor, Módulo..." />
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Secções do dashboard">
+      <button class="tab-btn active" data-tab="executivo" type="button">Dashboard_Executivo</button>
+      <button class="tab-btn" data-tab="documentos" type="button">Documentos_SAP</button>
+      <button class="tab-btn" data-tab="fornecedores" type="button">Fornecedores_Analytics</button>
+      <button class="tab-btn" data-tab="metodologia" type="button">Regras_Suporte_N1_N2</button>
+    </nav>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div id="tab-executivo" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Resumo por Fornecedor e Estado de Validação</h2>
+            <p class="desc">Agregação por NIF com valores por estado, impacto de desvio face a preço acordado e contagem de alertas REVER</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="supplierSummaryTable"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Resumo por Empresa do Grupo SACIA</h2>
+              <p class="desc">Distribuição de compras, quota relativa e desvios operacionais</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="companySummaryTable"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Resumo por Categoria Industrial</h2>
+              <p class="desc">Matérias-primas, consumíveis, logística, tratamentos, ferramentas e utilidades</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="categorySummaryTable"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-documentos" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Detalhe de Documentos SAP MM / FI</h2>
+            <p class="desc">Confronto entre quantidade, preço acordado, preço faturado, impacto financeiro e sinalização REVER</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="docsTable"></div>
+      </div>
+    </div>
+
+    <div id="tab-fornecedores" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Análise de Performance &amp; Desvios por Fornecedor</h2>
+            <p class="desc">Identificação de fornecedores com desvios positivos/negativos e documentos pendentes de validação</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="supplierDetailTable"></div>
+      </div>
+    </div>
+
+    <div id="tab-metodologia" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Matriz de Regras — Suporte SAP S/4HANA &amp; Data Analytics</h2>
+            <p class="desc">Critérios operacionais para reconciliação de dados, suporte N1/N2 e documentação técnica</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="rulesTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const EXCEL_CANDIDATES = [
+      "Grupo_SACIA_Compras_Controlo_Analytics_Demo-v2.xlsx",
+      "Grupo_SACIA_Compras_Controlo_Analytics_Demo.xlsx"
+    ];
+
+    const FALLBACK_ROWS = [
+      { ID_Doc_SAP:"SAP-MM-2026001", Data_Lancamento:"2026-07-08", Empresa_Grupo:"SACIA-AUTO", Unidade_Industrial:"Grupo SACIA - Comércio e Indústria Automóvel, S.A.", Localizacao:"Travassô, Águeda", Modulo_ERP:"MM-PUR", NIF_Fornecedor:"501120441", Fornecedor:"AçoFino & Laminados SA", Categoria_Industrial:"Matérias-Primas (Aço & Bobines)", Qtd_Unidades:42, Preco_Acordado_EUR:48.50, Preco_Faturado_EUR:48.50, Estado_Validacao:"Aprovada (MM/FI)" },
+      { ID_Doc_SAP:"SAP-MM-2026002", Data_Lancamento:"2026-07-15", Empresa_Grupo:"SILENCOR-MET", Unidade_Industrial:"Silencor Indústrias Metálicas, Lda.", Localizacao:"Travassô, Águeda", Modulo_ERP:"MM-PUR", NIF_Fornecedor:"502883910", Fornecedor:"SoldaTech Industrial Lda", Categoria_Industrial:"Consumíveis Soldadura & Corte", Qtd_Unidades:55, Preco_Acordado_EUR:24.00, Preco_Faturado_EUR:26.80, Estado_Validacao:"Pendente Validação" },
+      { ID_Doc_SAP:"SAP-MM-2026003", Data_Lancamento:"2026-07-22", Empresa_Grupo:"SILCHAPA-CHP", Unidade_Industrial:"Silchapa Indústria de Chapas, S.A.", Localizacao:"Travassô, Águeda", Modulo_ERP:"LE-TRA", NIF_Fornecedor:"503441928", Fornecedor:"TransNorte Logística SA", Categoria_Industrial:"Transporte & Logística Industrial", Qtd_Unidades:14, Preco_Acordado_EUR:185.00, Preco_Faturado_EUR:185.00, Estado_Validacao:"Aprovada (MM/FI)" },
+      { ID_Doc_SAP:"SAP-MM-2026004", Data_Lancamento:"2026-08-02", Empresa_Grupo:"SACIA-AUTO", Unidade_Industrial:"Grupo SACIA - Comércio e Indústria Automóvel, S.A.", Localizacao:"Travassô, Águeda", Modulo_ERP:"PP-MM", NIF_Fornecedor:"504992104", Fornecedor:"QuimTrat Superfícies Lda", Categoria_Industrial:"Tratamento Térmico & Pintura", Qtd_Unidades:30, Preco_Acordado_EUR:62.80, Preco_Faturado_EUR:62.80, Estado_Validacao:"Rejeitada / Bloqueada" },
+      { ID_Doc_SAP:"SAP-MM-2026005", Data_Lancamento:"2026-08-09", Empresa_Grupo:"SILENCOR-MET", Unidade_Industrial:"Silencor Indústrias Metálicas, Lda.", Localizacao:"Travassô, Águeda", Modulo_ERP:"PM-MM", NIF_Fornecedor:"505773120", Fornecedor:"Ferramex Precisão Lda", Categoria_Industrial:"Ferramentas & Moldes CNC", Qtd_Unidades:10, Preco_Acordado_EUR:310.00, Preco_Faturado_EUR:348.00, Estado_Validacao:"Aprovada (MM/FI)" },
+      { ID_Doc_SAP:"SAP-MM-2026006", Data_Lancamento:"2026-08-16", Empresa_Grupo:"SILCHAPA-CHP", Unidade_Industrial:"Silchapa Indústria de Chapas, S.A.", Localizacao:"Travassô, Águeda", Modulo_ERP:"FI-CO", NIF_Fornecedor:"506119482", Fornecedor:"EnerGrid Industrial SA", Categoria_Industrial:"Utilidades & Energia Fabril", Qtd_Unidades:22, Preco_Acordado_EUR:142.50, Preco_Faturado_EUR:142.50, Estado_Validacao:"Aprovada (MM/FI)" }
+    ];
+
+    const FALLBACK_RULES = [
+      { Codigo_Regra:"R-01", Area:"MM / FI — Preços", Criterio:"Preço faturado difere do preço acordado em contrato/tabela de preços.", Acao:"Validar condição de preço no documento SAP e escalar desvio >= 50 € para revisão REVER.", Prioridade:"Alta" },
+      { Codigo_Regra:"R-02", Area:"Data Analytics", Criterio:"Fatura em estado Pendente Validação com desvio unitário != 0.", Acao:"Marcar Alerta REVER = SIM e priorizar reconciliação antes de liquidação financeira.", Prioridade:"Alta" },
+      { Codigo_Regra:"R-03", Area:"Mestre Fornecedores", Criterio:"NIF ou código de fornecedor ausente ou divergente entre sistemas.", Acao:"Verificar ficha de fornecedor (BP/Vendor Master) e alinhar chave de integração.", Prioridade:"Média" },
+      { Codigo_Regra:"R-04", Area:"Documentação & BI", Criterio:"Alteração de regra de cálculo ou nova categoria operacional.", Acao:"Atualizar dicionário de dados, notas metodológicas e testes de regressão no dashboard.", Prioridade:"Normal" }
+    ];
+
+    let allDocs = [];
+    let allRules = [];
+
+    function enrichDocs(rawRows) {
+      return rawRows.map(r => {
+        const qtd = Number(r.Qtd_Unidades || 0);
+        const acordado = Number(r.Preco_Acordado_EUR || 0);
+        const faturado = Number(r.Preco_Faturado_EUR || acordado);
+        const desvioUnit = Number((faturado - acordado).toFixed(2));
+        const impactoDesvio = Number((qtd * desvioUnit).toFixed(2));
+        const valorTotal = Number((qtd * faturado).toFixed(2));
+        const estado = String(r.Estado_Validacao || "Pendente Validação");
+        const alertaRever = (Math.abs(impactoDesvio) >= 50 || (estado.toLowerCase().includes("pendente") && Math.abs(desvioUnit) > 0)) ? "SIM" : "NÃO";
+        return {
+          ...r,
+          Qtd_Unidades: qtd,
+          Preco_Acordado_EUR: acordado,
+          Preco_Faturado_EUR: faturado,
+          Desvio_Unit_EUR: desvioUnit,
+          Impacto_Desvio_EUR: impactoDesvio,
+          Valor_Total_EUR: valorTotal,
+          Estado_Validacao: estado,
+          Alerta_REVER: alertaRever
+        };
+      });
+    }
+
+    function fmtEur(val, signed = false) {
+      const n = Number(val || 0);
+      const absStr = Math.abs(n).toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      if (signed) {
+        if (n > 0) return "+" + absStr;
+        if (n < 0) return "-" + absStr;
+        return "0,00 €";
+      }
+      return (n < 0 ? "-" : "") + absStr;
+    }
+
+    function populateFilters() {
+      const empSel = document.getElementById("filterEmpresa");
+      const estSel = document.getElementById("filterEstado");
+      const catSel = document.getElementById("filterCategoria");
+
+      const empresas = [...new Set(allDocs.map(d => d.Empresa_Grupo).filter(Boolean))].sort();
+      const estados = [...new Set(allDocs.map(d => d.Estado_Validacao).filter(Boolean))].sort();
+      const categorias = [...new Set(allDocs.map(d => d.Categoria_Industrial).filter(Boolean))].sort();
+
+      empSel.innerHTML = '<option value="ALL">Todas as Empresas</option>' + empresas.map(e => `<option value="${e}">${e}</option>`).join("");
+      estSel.innerHTML = '<option value="ALL">Todos os Estados</option>' + estados.map(e => `<option value="${e}">${e}</option>`).join("");
+      catSel.innerHTML = '<option value="ALL">Todas as Categorias</option>' + categorias.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function getFilteredDocs() {
+      const emp = document.getElementById("filterEmpresa").value;
+      const est = document.getElementById("filterEstado").value;
+      const cat = document.getElementById("filterCategoria").value;
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+
+      return allDocs.filter(d => {
+        if (emp !== "ALL" && d.Empresa_Grupo !== emp) return false;
+        if (est !== "ALL" && d.Estado_Validacao !== est) return false;
+        if (cat !== "ALL" && d.Categoria_Industrial !== cat) return false;
+        if (q) {
+          const hay = `${d.ID_Doc_SAP} ${d.NIF_Fornecedor} ${d.Fornecedor} ${d.Modulo_ERP} ${d.Empresa_Grupo} ${d.Categoria_Industrial}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const docs = getFilteredDocs();
+
+      const gastoAtivo = docs
+        .filter(d => !d.Estado_Validacao.toLowerCase().includes("rejeitada"))
+        .reduce((acc, d) => acc + d.Valor_Total_EUR, 0);
+      const aprovadas = docs
+        .filter(d => d.Estado_Validacao.toLowerCase().includes("aprovada"))
+        .reduce((acc, d) => acc + d.Valor_Total_EUR, 0);
+      const pendentes = docs
+        .filter(d => d.Estado_Validacao.toLowerCase().includes("pendente"))
+        .reduce((acc, d) => acc + d.Valor_Total_EUR, 0);
+      const impactoDesvio = docs.reduce((acc, d) => acc + d.Impacto_Desvio_EUR, 0);
+      const alertasRever = docs.filter(d => d.Alerta_REVER === "SIM").length;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-title">Gasto Ativo (Aprov + Pend)</div>
+          <div class="kpi-value">${fmtEur(gastoAtivo)}</div>
+          <div class="kpi-note">${docs.length} documentos filtrados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Faturas Aprovadas</div>
+          <div class="kpi-value">${fmtEur(aprovadas)}</div>
+          <div class="kpi-note">Validadas para liquidação</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Pendentes por Validar</div>
+          <div class="kpi-value">${fmtEur(pendentes)}</div>
+          <div class="kpi-note">Em conferência / reconciliação</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Impacto Desvio Preço</div>
+          <div class="kpi-value">${fmtEur(impactoDesvio, true)}</div>
+          <div class="kpi-note">Vs. preço unitário acordado</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Alertas 'REVER'</div>
+          <div class="kpi-value">${alertasRever}</div>
+          <div class="kpi-note">Desvio >= 50 € ou pendente com desvio</div>
+        </div>
+      `;
+
+      const bySupp = {};
+      docs.forEach(d => {
+        const key = `${d.NIF_Fornecedor}||${d.Fornecedor}`;
+        if (!bySupp[key]) {
+          bySupp[key] = { nif: d.NIF_Fornecedor, forn: d.Fornecedor, aprov: 0, pend: 0, rej: 0, total: 0, desvio: 0, docsCount: 0, rever: 0 };
+        }
+        const s = bySupp[key];
+        s.docsCount += 1;
+        s.total += d.Valor_Total_EUR;
+        s.desvio += d.Impacto_Desvio_EUR;
+        if (d.Alerta_REVER === "SIM") s.rever += 1;
+        const st = d.Estado_Validacao.toLowerCase();
+        if (st.includes("aprovada")) s.aprov += d.Valor_Total_EUR;
+        else if (st.includes("pendente")) s.pend += d.Valor_Total_EUR;
+        else s.rej += d.Valor_Total_EUR;
+      });
+      const suppList = Object.values(bySupp).sort((a, b) => b.total - a.total);
+      document.getElementById("supplierSummaryTable").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>NIF</th><th>Fornecedor</th><th class="num">Aprovada (€)</th><th class="num">Pendente (€)</th>
+              <th class="num">Rejeitada (€)</th><th class="num">Total Geral (€)</th><th class="num">Impacto Desvio (€)</th>
+              <th class="center">Docs</th><th class="center">Alertas REVER</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${suppList.map(s => `
+              <tr>
+                <td>${s.nif}</td>
+                <td><strong>${s.forn}</strong></td>
+                <td class="num">${fmtEur(s.aprov)}</td>
+                <td class="num">${fmtEur(s.pend)}</td>
+                <td class="num">${fmtEur(s.rej)}</td>
+                <td class="num"><strong>${fmtEur(s.total)}</strong></td>
+                <td class="num">${fmtEur(s.desvio, true)}</td>
+                <td class="center">${s.docsCount}</td>
+                <td class="center">${s.rever > 0 ? `<span class="pill pill-amber">${s.rever}</span>` : "0"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      const grandTotal = docs.reduce((acc, d) => acc + d.Valor_Total_EUR, 0) || 1;
+      const byComp = {};
+      docs.forEach(d => {
+        const k = d.Empresa_Grupo;
+        if (!byComp[k]) byComp[k] = { emp: k, total: 0, desvio: 0, count: 0, rever: 0 };
+        byComp[k].total += d.Valor_Total_EUR;
+        byComp[k].desvio += d.Impacto_Desvio_EUR;
+        byComp[k].count += 1;
+        if (d.Alerta_REVER === "SIM") byComp[k].rever += 1;
+      });
+      document.getElementById("companySummaryTable").innerHTML = `
+        <table>
+          <thead><tr><th>Empresa</th><th class="num">Total (€)</th><th class="num">% Quota</th><th class="num">Desvio (€)</th><th class="center">Docs</th><th class="center">REVER</th></tr></thead>
+          <tbody>
+            ${Object.values(byComp).sort((a,b) => b.total - a.total).map(c => `
+              <tr>
+                <td><strong>${c.emp}</strong></td>
+                <td class="num">${fmtEur(c.total)}</td>
+                <td class="num">${((c.total / grandTotal) * 100).toFixed(1)}%</td>
+                <td class="num">${fmtEur(c.desvio, true)}</td>
+                <td class="center">${c.count}</td>
+                <td class="center">${c.rever}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      const byCat = {};
+      docs.forEach(d => {
+        const k = d.Categoria_Industrial;
+        if (!byCat[k]) byCat[k] = { cat: k, total: 0, desvio: 0, count: 0 };
+        byCat[k].total += d.Valor_Total_EUR;
+        byCat[k].desvio += d.Impacto_Desvio_EUR;
+        byCat[k].count += 1;
+      });
+      document.getElementById("categorySummaryTable").innerHTML = `
+        <table>
+          <thead><tr><th>Categoria Industrial</th><th class="num">Total (€)</th><th class="num">% Quota</th><th class="num">Desvio (€)</th><th class="center">Docs</th></tr></thead>
+          <tbody>
+            ${Object.values(byCat).sort((a,b) => b.total - a.total).map(c => `
+              <tr>
+                <td><strong>${c.cat}</strong></td>
+                <td class="num">${fmtEur(c.total)}</td>
+                <td class="num">${((c.total / grandTotal) * 100).toFixed(1)}%</td>
+                <td class="num">${fmtEur(c.desvio, true)}</td>
+                <td class="center">${c.count}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("docsTable").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID Doc SAP</th><th>Data</th><th>Empresa</th><th>Módulo</th><th>Fornecedor</th>
+              <th class="num">Qtd</th><th class="num">Preço Acord.</th><th class="num">Preço Fat.</th>
+              <th class="num">Impacto Desvio</th><th class="num">Total</th><th>Estado</th><th class="center">REVER</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${docs.map(d => {
+              const stLow = d.Estado_Validacao.toLowerCase();
+              const pillCls = stLow.includes("aprovada") ? "pill-green" : (stLow.includes("pendente") ? "pill-amber" : "pill-red");
+              return `
+                <tr>
+                  <td><strong>${d.ID_Doc_SAP}</strong></td>
+                  <td>${d.Data_Lancamento}</td>
+                  <td>${d.Empresa_Grupo}</td>
+                  <td>${d.Modulo_ERP}</td>
+                  <td>${d.Fornecedor}</td>
+                  <td class="num">${d.Qtd_Unidades}</td>
+                  <td class="num">${fmtEur(d.Preco_Acordado_EUR)}</td>
+                  <td class="num">${fmtEur(d.Preco_Faturado_EUR)}</td>
+                  <td class="num">${fmtEur(d.Impacto_Desvio_EUR, true)}</td>
+                  <td class="num"><strong>${fmtEur(d.Valor_Total_EUR)}</strong></td>
+                  <td><span class="pill ${pillCls}">${d.Estado_Validacao}</span></td>
+                  <td class="center">${d.Alerta_REVER === "SIM" ? '<span class="pill pill-amber">SIM</span>' : "NÃO"}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("supplierDetailTable").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>NIF</th><th>Fornecedor</th><th class="center">Documentos</th>
+              <th class="num">Total Compras (€)</th><th class="num">Impacto Desvio (€)</th><th class="center">Alertas REVER</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${suppList.map(s => `
+              <tr>
+                <td>${s.nif}</td>
+                <td><strong>${s.forn}</strong></td>
+                <td class="center">${s.docsCount}</td>
+                <td class="num">${fmtEur(s.total)}</td>
+                <td class="num">${fmtEur(s.desvio, true)}</td>
+                <td class="center">${s.rever}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("rulesTable").innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Código</th><th>Área</th><th>Critério / Regra</th><th>Ação Recomendada</th><th class="center">Prioridade</th></tr>
+          </thead>
+          <tbody>
+            ${allRules.map(r => `
+              <tr>
+                <td><strong>${r.Codigo_Regra || r["Código Regra"] || ""}</strong></td>
+                <td>${r.Area || r["Área / Processo"] || ""}</td>
+                <td>${r.Criterio || r["Critério Técnico / Validação"] || ""}</td>
+                <td>${r.Acao || r["Ação Recomendada (Suporte / Analytics)"] || ""}</td>
+                <td class="center"><span class="pill pill-amber">${r.Prioridade || ""}</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function parseWorkbook(workbook, sourceLabel) {
+      const dataSheet = workbook.Sheets["Base_Dados_SAP"];
+      if (dataSheet) {
+        const raw = XLSX.utils.sheet_to_json(dataSheet, { range: 3 });
+        const valid = raw.filter(r => r.ID_Doc_SAP && String(r.ID_Doc_SAP).startsWith("SAP-"));
+        if (valid.length > 0) {
+          allDocs = enrichDocs(valid);
+        }
+      }
+      const rulesSheet = workbook.Sheets["Regras_Suporte_SAP"];
+      if (rulesSheet) {
+        const rRaw = XLSX.utils.sheet_to_json(rulesSheet, { range: 2 });
+        const rValid = rRaw.filter(r => r["Código Regra"] || r.Codigo_Regra);
+        if (rValid.length > 0) {
+          allRules = rValid;
+        }
+      }
+      populateFilters();
+      renderAll();
+      document.getElementById("dataStatus").innerHTML = `Fonte ativa: <strong>${sourceLabel}</strong> · ${allDocs.length} registos SAP carregados e calculados dinamicamente.`;
+    }
+
+    async function loadDefaultExcel() {
+      for (const filename of EXCEL_CANDIDATES) {
+        try {
+          const resp = await fetch(filename);
+          if (!resp.ok) continue;
+          const buf = await resp.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          parseWorkbook(wb, filename);
+          return;
+        } catch (_) {}
+      }
+      allDocs = enrichDocs(FALLBACK_ROWS);
+      allRules = FALLBACK_RULES;
+      populateFilters();
+      renderAll();
+      document.getElementById("dataStatus").innerHTML = `Modo demonstração integrado ativo (${allDocs.length} registos). Use <strong>Carregar .xlsx</strong> ou sirva a pasta via HTTP para ler o ficheiro Excel.`;
+    }
+
+    document.getElementById("excelInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        parseWorkbook(wb, file.name);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("filterEmpresa").value = "ALL";
+      document.getElementById("filterEstado").value = "ALL";
+      document.getElementById("filterCategoria").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      loadDefaultExcel();
+    });
+
+    ["filterEmpresa", "filterEstado", "filterCategoria", "filterSearch"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderAll);
+      document.getElementById(id).addEventListener("change", renderAll);
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-content").forEach(sec => {
+          sec.style.display = (sec.id === "tab-" + target) ? "block" : "none";
+        });
+      });
+    });
+
+    loadDefaultExcel();
+  </script>
+</body>
+</html>
